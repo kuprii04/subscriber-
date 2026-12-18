@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f3ff">
+<title>Prank Studio Hub</title>
+<style>
+  :root {
+    --ink: #161823;
+    --muted: rgba(22,24,35,.6);
+    --cyan: #25F4EE;
+    --pink: #FE2C55;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: "TikTok Sans", "Inter", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(120% 60% at 0% 0%, rgba(37,244,238,.22), transparent 60%),
+      radial-gradient(120% 60% at 100% 100%, rgba(254,44,85,.20), transparent 60%),
+      linear-gradient(180deg, #fbfaff 0%, #f3f0fb 100%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    touch-action: manipulation;
+  }
+  .hub {
+    width: 100%;
+    max-width: 460px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + 40px) 20px calc(env(safe-area-inset-bottom) + 28px);
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+  header { text-align: left; animation: rise .6s cubic-bezier(.2,.9,.25,1) both; }
+  .logo {
+    width: 54px; height: 54px; border-radius: 18px;
+    display: grid; place-items: center; font-size: 28px;
+    background: #fff;
+    box-shadow: -3px -3px 0 var(--cyan), 3px 3px 0 var(--pink), 0 12px 30px rgba(18,18,24,.10);
+    margin-bottom: 18px;
+  }
+  h1 { font-size: clamp(30px, 9vw, 38px); font-weight: 800; letter-spacing: -.04em; line-height: 1.05; }
+  header p { color: var(--muted); font-size: 16px; margin-top: 6px; }
+
+  .cards { display: flex; flex-direction: column; gap: 14px; }
+  .card {
+    position: relative;
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 54px 16px 16px;
+    background: rgba(255,255,255,.86);
+    border: 1px solid rgba(255,255,255,.95);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(30,24,60,.08), 0 2px 6px rgba(30,24,60,.04);
+    transition: transform .2s cubic-bezier(.2,.9,.25,1), box-shadow .2s;
+    animation: rise .6s cubic-bezier(.2,.9,.25,1) both;
+    overflow: hidden;
+  }
+  .card:nth-child(1) { animation-delay: .08s; }
+  .card:nth-child(2) { animation-delay: .16s; }
+  .card:nth-child(3) { animation-delay: .24s; }
+  .card::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
+    background: linear-gradient(180deg, var(--a), var(--b));
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(30,24,60,.12); }
+  .card:active { transform: scale(.98); }
+  .icon {
+    flex: none;
+    width: 58px; height: 58px; border-radius: 18px;
+    display: grid; place-items: center; font-size: 28px;
+    background: linear-gradient(135deg, var(--a), var(--b));
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--a) 35%, transparent);
+  }
+  .info { min-width: 0; }
+  .info h2 { font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
+  .info p { font-size: 13.5px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .mech {
+    font-size: 11px; font-weight: 800; letter-spacing: .02em;
+    padding: 4px 8px; border-radius: 4px;
+    color: var(--a);
+    background: color-mix(in srgb, var(--a) 12%, white);
+  }
+  code {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 11px; font-weight: 600;
+    padding: 4px 8px; border-radius: 4px;
+    background: #F1F1F2; color: #4a4a5a;
+  }
+  .card-link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+  .card-link:focus-visible { outline: 3px solid var(--a); outline-offset: -3px; }
+  .ext {
+    position: absolute; top: 12px; right: 12px; z-index: 2;
+    width: 34px; height: 34px; border-radius: 12px;
+    display: grid; place-items: center;
+    text-decoration: none; font-size: 16px; font-weight: 800;
+    color: var(--ink); background: #F1F1F2;
+    transition: background .2s, transform .15s, color .2s;
+  }
+  .ext:hover { background: var(--pink); color: #fff; }
+  .ext:active { transform: scale(.9); }
+
+  footer {
+    margin-top: auto;
+    text-align: center; font-size: 12.5px; line-height: 1.6; color: var(--muted);
+    animation: rise .6s .32s cubic-bezier(.2,.9,.25,1) both;
+  }
+  footer span { display: inline-block; margin-top: 6px; opacity: .8; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="hub">
+  <header>
+    <div class="logo">🎬</div>
+    <h1>Prank Studio Hub</h1>
+    <p>Choose a site to launch</p>
+  </header>
+
+  <div class="cards">
+    <article class="card" style="--a:#FE2C55; --b:#ff8aa1;">
+      <div class="icon">🎡</div>
+      <div class="info">
+        <h2>Viral Wheel</h2>
+        <p>Spin-the-wheel “growth booster” with 3 lucky spins.</p>
+        <div class="meta"><span class="mech">Spin Wheel</span><code>viral-wheel.html</code></div>
+      </div>
+      <a class="card-link" href="viral-wheel.html?menu=1" aria-label="Open Viral Wheel"></a>
+      <a class="ext" href="viral-wheel.html" target="_blank" rel="noopener" title="Open clean link in a new tab" aria-label="Open viral-wheel.html standalone in a new tab">↗</a>
+    </article>
+
+    <article class="card" style="--a:#0fb5b0; --b:#161823;">
+      <div class="icon">📡</div>
+      <div class="info">
+        <h2>FYP Radar</h2>
+        <p>Dark-mode studio that “tunes the algorithm”.</p>
+        <div class="meta"><span class="mech">Algorithm Mixer</span><code>fyp-radar.html</code></div>
+      </div>
+      <a class="card-link" href="fyp-radar.html?menu=1" aria-label="Open FYP Radar"></a>
+      <a class="ext" href="fyp-radar.html" target="_blank" rel="noopener" title="Open clean link in a new tab" aria-label="Open fyp-radar.html standalone in a new tab">↗</a>
+    </article>
+
+    <article class="card" style="--a:#FE2C55; --b:#25F4EE;">
+      <div class="icon">💎</div>
+      <div class="info">
+        <h2>Creator Vault</h2>
+        <p>Mystery Creator Pass with capsules to crack open.</p>
+        <div class="meta"><span class="mech">Hold-to-Crack Capsules</span><code>creator-vault.html</code></div>
+      </div>
+      <a class="card-link" href="creator-vault.html?menu=1" aria-label="Open Creator Vault"></a>
+      <a class="ext" href="creator-vault.html" target="_blank" rel="noopener" title="Open clean link in a new tab" aria-label="Open creator-vault.html standalone in a new tab">↗</a>
+    </article>
+  </div>
+
+  <footer>
+    Tap a card to test it with a back button · Tap ↗ for the clean link to send a friend
+    <br><span>All 3 sites are harmless client-side jokes. Nothing is collected.</span>
+  </footer>
+</main>
+</body>
+</html>

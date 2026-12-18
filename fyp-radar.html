@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>FYP Radar — Algorithm Tuner</title>
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #121212;
+    --pill: #252525;
+    --cyan: #25F4EE;
+    --pink: #FE2C55;
+    --text: #FFFFFF;
+    --muted: rgba(255,255,255,.56);
+    --hair: rgba(255,255,255,.12);
+    --line: rgba(255,255,255,.08);
+    --green: #2EE59D;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    font-family: "TikTok Sans", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text);
+    overflow: hidden; touch-action: manipulation;
+    -webkit-font-smoothing: antialiased;
+    user-select: none; -webkit-user-select: none;
+  }
+  input { user-select: text; -webkit-user-select: text; }
+
+  .app { position: relative; width: 100%; max-width: 460px; height: 100dvh; margin: 0 auto; overflow: hidden; background: var(--bg); }
+  .app::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(55% 30% at 15% 0%, rgba(37,244,238,.10), transparent 70%),
+      radial-gradient(55% 30% at 90% 8%, rgba(254,44,85,.10), transparent 70%);
+  }
+  .screen {
+    position: absolute; inset: 0; z-index: 1;
+    display: flex; flex-direction: column; gap: 10px;
+    padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px);
+    overflow-y: auto; scrollbar-width: none;
+    opacity: 0; visibility: hidden; transform: translateY(24px);
+    transition: opacity .45s ease, transform .55s cubic-bezier(.2,.9,.25,1), visibility 0s .55s;
+  }
+  .screen::-webkit-scrollbar { display: none; }
+  .screen.active { opacity: 1; visibility: visible; transform: none; transition: opacity .45s ease, transform .55s cubic-bezier(.2,.9,.25,1), visibility 0s; }
+  .screen.center { justify-content: center; padding-top: calc(env(safe-area-inset-top) + 56px); }
+
+  .back-link {
+    position: fixed; z-index: 60;
+    top: calc(env(safe-area-inset-top) + 12px); left: 12px;
+    width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 17px; font-weight: 700; text-decoration: none;
+    color: var(--text); background: var(--pill);
+    opacity: .75;
+  }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .tag { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; height: 30px; padding: 0 12px; border-radius: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--pill); }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); animation: blink 1.4s infinite; }
+  h1 { font-size: clamp(44px, 13vw, 56px); font-weight: 800; letter-spacing: -.045em; line-height: 1; }
+  .neon { color: var(--cyan); text-shadow: 3px 3px 0 rgba(254,44,85,.75); }
+  .sub { color: var(--muted); font-size: 16px; line-height: 1.45; margin-top: 10px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+  .input-wrap {
+    display: flex; align-items: center; gap: 6px; height: 52px; padding: 0 14px;
+    border-radius: 8px; background: var(--pill); border: 2px solid transparent;
+    transition: border-color .2s;
+  }
+  .input-wrap:focus-within { border-color: var(--pink); }
+  .input-wrap.err { border-color: var(--pink); animation: nudge .4s; }
+  .input-wrap span { color: var(--muted); font-weight: 700; font-size: 18px; }
+  .input-wrap input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 17px; font-weight: 600; }
+  .input-wrap input::placeholder { color: rgba(255,255,255,.3); }
+  .btn {
+    appearance: none; border: 0; cursor: pointer; width: 100%; height: 48px; border-radius: 6px; flex: none;
+    font: inherit; font-size: 16px; font-weight: 700; color: #fff; background: var(--pink);
+    transition: transform .15s, opacity .25s, box-shadow .3s, filter .3s, background .3s;
+  }
+  .btn:active:not(:disabled) { transform: scale(.97); }
+  .btn:disabled { background: var(--pill); color: rgba(255,255,255,.35); cursor: not-allowed; }
+  .btn.ready { animation: readyGlow 1.4s ease-in-out infinite; }
+  form .btn { margin-top: 14px; }
+  .fine { text-align: center; font-size: 12px; color: rgba(255,255,255,.35); }
+
+  /* ---------- TikTok-style profile header (dark) ---------- */
+  .tt-profile { display: flex; flex-direction: column; align-items: center; text-align: center; flex: none; padding: 10px 12px 14px; }
+  .tt-bar { position: relative; width: 100%; height: 24px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 15px; font-weight: 700; }
+  .tt-bar .ico { position: absolute; top: 50%; transform: translateY(-50%); right: 0; width: 22px; height: 22px; color: var(--text); opacity: .85; }
+  .tt-live { position: absolute; right: 0; top: 50%; transform: translateY(-50%); height: 20px; padding: 0 7px; border-radius: 4px; background: var(--pink); color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; display: inline-flex; align-items: center; gap: 5px; }
+  .tt-live::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #fff; animation: blink 1s infinite; }
+  .tt-avatar { position: relative; width: var(--av, 92px); height: var(--av, 92px); margin-top: 8px; border-radius: 50%; padding: 2.5px; background: conic-gradient(from 210deg, var(--cyan), var(--pink), var(--cyan)); }
+  .tt-avatar .in { width: 100%; height: 100%; border-radius: 50%; border: 3px solid var(--surface); display: grid; place-items: center; font-size: calc(var(--av, 92px) * .32); font-weight: 800; color: #fff; background: linear-gradient(145deg, #3a3a3a, #1c1c1c); }
+  .tt-plus { position: absolute; right: 0; bottom: 1px; width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--surface); background: var(--pink); color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 700; line-height: 1; }
+  .tt-handle { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 8px; font-size: 16px; font-weight: 700; }
+  .tt-check { width: 0; height: 15px; flex: none; transform: scale(0); transition: transform .55s cubic-bezier(.2,1.8,.4,1), width .3s; }
+  .tt-check.on { transform: scale(1); width: 15px; }
+  .tt-stats { display: flex; justify-content: center; margin-top: 12px; width: 100%; }
+  .tt-stat { position: relative; flex: 1; max-width: 120px; padding: 0 8px; }
+  .tt-stat + .tt-stat::before { content: ""; position: absolute; left: 0; top: 22%; height: 56%; width: 1px; background: var(--hair); }
+  .tt-num { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  .tt-num b { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; transition: color .4s; }
+  .tt-delta { font-size: 10.5px; font-weight: 800; color: #fff; background: var(--pink); padding: 2px 5px; border-radius: 4px; font-variant-numeric: tabular-nums; transform-origin: left center; transition: opacity .3s, transform .3s; }
+  .tt-delta.off { opacity: 0; transform: scale(.6); }
+  .tt-stat span.l { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tt-stat.tick b { color: var(--cyan); }
+  .crashed .tt-stat b { color: var(--pink); }
+
+  /* ---------- radar scan ---------- */
+  .radar {
+    position: relative; width: min(66vw, 250px); aspect-ratio: 1; margin: 0 auto;
+    border-radius: 50%; overflow: hidden;
+    background: radial-gradient(circle, rgba(37,244,238,.06), rgba(0,0,0,.4) 70%);
+    border: 1px solid rgba(37,244,238,.3);
+    box-shadow: inset 0 0 40px rgba(37,244,238,.12), 0 0 40px rgba(37,244,238,.1);
+  }
+  .ring { position: absolute; border-radius: 50%; border: 1px solid rgba(37,244,238,.16); }
+  .r1 { inset: 16%; } .r2 { inset: 32%; } .r3 { inset: 44%; }
+  .cross::before, .cross::after { content: ""; position: absolute; background: rgba(37,244,238,.12); }
+  .cross::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+  .cross::after { top: 50%; left: 0; right: 0; height: 1px; }
+  .sweep { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0deg, rgba(37,244,238,0) 280deg, rgba(37,244,238,.5) 360deg); animation: spin 1.6s linear infinite; }
+  .blip { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 12px var(--pink); opacity: 0; animation: blip 1.6s infinite; }
+  .b1 { left: 64%; top: 24%; animation-delay: .1s; }
+  .b2 { left: 72%; top: 62%; animation-delay: .5s; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+  .b3 { left: 28%; top: 70%; animation-delay: .9s; }
+  .b4 { left: 22%; top: 32%; animation-delay: 1.3s; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+  .radar-core { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 18px; background: var(--surface); border: 2px solid var(--cyan); }
+  .scan-pct { text-align: center; font-size: 42px; font-weight: 800; letter-spacing: -.04em; margin-top: 18px; font-variant-numeric: tabular-nums; }
+  .scan-text { text-align: center; color: var(--cyan); font-weight: 600; font-size: 15px; min-height: 20px; }
+  .mono { text-align: center; color: var(--muted); font-size: 13px; font-weight: 600; }
+
+  /* ---------- mixer ---------- */
+  .score-card { display: flex; align-items: center; gap: 14px; padding: 10px 14px; flex: none; }
+  .ring-wrap { position: relative; width: 80px; height: 80px; flex: none; }
+  .ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring-wrap .val { position: absolute; inset: 0; display: grid; place-items: center; font-size: 21px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .score-card h3 { font-size: 15px; font-weight: 700; }
+  .score-card p { font-size: 12.5px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+  .sig { display: inline-block; margin-top: 6px; height: 22px; line-height: 22px; padding: 0 8px; border-radius: 4px; font-size: 11px; font-weight: 800; letter-spacing: .04em; background: var(--pill); color: var(--muted); transition: all .3s; }
+  .sig.good { background: rgba(46,229,157,.14); color: var(--green); }
+  .sig.viral { background: var(--pink); color: #fff; }
+
+  .mixer { display: flex; justify-content: space-around; padding: 12px 8px 10px; flex: none; }
+  .sl { display: flex; flex-direction: column; align-items: center; gap: 7px; --v: 0; }
+  .sl-val { font-size: 13px; font-weight: 800; color: var(--cyan); font-variant-numeric: tabular-nums; min-width: 3ch; text-align: center; }
+  .sl-track { position: relative; width: 52px; height: min(160px, 19dvh); border-radius: 14px; background: #000; border: 1px solid var(--line); touch-action: none; cursor: ns-resize; outline: none; }
+  .sl-track:focus-visible { box-shadow: 0 0 0 3px rgba(37,244,238,.45); }
+  .sl-max {
+    position: absolute; left: 0; right: 0; top: 0; height: 15%;
+    border-radius: 13px 13px 4px 4px;
+    background: repeating-linear-gradient(45deg, rgba(254,44,85,.15) 0 6px, transparent 6px 12px);
+    border-bottom: 1px dashed rgba(254,44,85,.55);
+    display: grid; place-items: center;
+    font-size: 9.5px; font-weight: 800; letter-spacing: .12em; color: var(--pink);
+    transition: background .3s, color .3s, box-shadow .3s;
+  }
+  .sl-fill { position: absolute; left: 5px; right: 5px; bottom: 5px; height: calc(var(--v) * (100% - 10px)); border-radius: 10px; background: linear-gradient(0deg, var(--cyan), #8a7dff 60%, var(--pink)); box-shadow: 0 0 14px rgba(37,244,238,.35); transition: box-shadow .3s; }
+  .sl-thumb { position: absolute; left: 50%; bottom: calc(var(--v) * (100% - 22px)); width: 62px; height: 22px; transform: translateX(-50%); border-radius: 8px; background: #fff; box-shadow: 0 0 0 3px rgba(37,244,238,.4), 0 6px 16px rgba(0,0,0,.6); transition: transform .15s, box-shadow .3s; }
+  .sl-thumb::before { content: ""; position: absolute; left: 22px; right: 22px; top: 7px; height: 8px; border-top: 2px solid #b9bccb; border-bottom: 2px solid #b9bccb; }
+  .sl.drag .sl-thumb { transform: translateX(-50%) scale(1.1); }
+  .sl.maxed .sl-max { background: rgba(254,44,85,.45); color: #fff; box-shadow: 0 0 22px rgba(254,44,85,.75); }
+  .sl.maxed .sl-fill { box-shadow: 0 0 22px rgba(254,44,85,.55); }
+  .sl.maxed .sl-thumb { box-shadow: 0 0 0 3px rgba(254,44,85,.7), 0 0 18px rgba(254,44,85,.55); }
+  .sl-label { font-size: 12px; font-weight: 700; text-align: center; line-height: 1.2; color: rgba(255,255,255,.78); }
+
+  .turbo-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; flex: none; }
+  .turbo-row b { font-size: 15px; font-weight: 700; }
+  .turbo-row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .switch { position: relative; flex: none; width: 52px; height: 30px; border-radius: 999px; border: 0; background: #3a3a3a; cursor: pointer; transition: background .3s, box-shadow .3s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); transition: transform .35s cubic-bezier(.3,1.5,.5,1); }
+  .switch[aria-checked="true"] { background: var(--pink); box-shadow: 0 0 16px rgba(254,44,85,.55); }
+  .switch[aria-checked="true"]::after { transform: translateX(22px); }
+  .hint { text-align: center; font-size: 12.5px; color: var(--muted); font-weight: 600; min-height: 16px; flex: none; }
+  .hint.ok { color: var(--green); }
+
+  /* ---------- dashboard ---------- */
+  .dash-title { display: flex; align-items: center; justify-content: center; gap: 10px; flex: none; min-height: 32px; }
+  .dash-title h2 { font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+  .active-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 4px; font-size: 11.5px; font-weight: 700; color: var(--green); background: rgba(46,229,157,.12); transition: all .3s; }
+  .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: ping 1.5s infinite; }
+  .active-pill.bad { color: var(--pink); background: rgba(254,44,85,.14); }
+  .chart-card { position: relative; overflow: hidden; flex: none; }
+  .chart-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+  .chart-top small { color: var(--muted); font-size: 12px; font-weight: 600; }
+  .big-num { font-size: 28px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; transition: color .3s; }
+  .delta { color: var(--green); font-weight: 800; font-size: 14px; padding-bottom: 4px; white-space: nowrap; transition: color .3s; }
+  .chart { display: block; width: 100%; height: auto; margin-top: 6px; overflow: hidden; }
+  .chart .gl { stroke: rgba(255,255,255,.06); stroke-width: 1; }
+  .chart-card.crashed .big-num, .chart-card.crashed .delta { color: var(--pink); }
+  .crash-flash { position: absolute; inset: 0; background: rgba(254,44,85,.25); opacity: 0; pointer-events: none; }
+  .chart-card.crashed .crash-flash { animation: flash .5s steps(2) 3; }
+  .ticker-card { flex: none; }
+  .ticker-head { font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+  .ticker { list-style: none; display: grid; gap: 6px; min-height: 114px; }
+  .ticker li { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; height: 34px; padding: 0 12px; border-radius: 6px; background: var(--pill); animation: slideIn .45s cubic-bezier(.2,.9,.25,1); }
+  .ticker li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); flex: none; }
+  .ticker li time { margin-left: auto; color: rgba(255,255,255,.35); font-size: 11px; font-weight: 700; }
+  .warn { flex: none; display: flex; align-items: center; gap: 10px; font-size: 13px; color: #f3c969; background: rgba(243,201,105,.08); border-radius: 8px; padding: 10px 12px; font-weight: 600; }
+
+  /* ---------- prank ---------- */
+  .prank { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; visibility: hidden; background: rgba(0,0,0,0); transition: background .5s; }
+  .prank.show { visibility: visible; background: rgba(0,0,0,.72); }
+  .prank-card {
+    position: relative; z-index: 2;
+    width: min(88vw, 370px); padding: 28px 22px 22px; text-align: center; color: #161823;
+    background: linear-gradient(160deg, #FFF7B8 0%, #ffffff 45%, #FFD9E2 100%);
+    border-radius: 20px;
+    box-shadow: 5px 5px 0 var(--cyan), -5px -5px 0 var(--pink), 0 0 60px rgba(254,44,85,.4);
+    opacity: 0; transform: scale(.3) rotate(8deg);
+  }
+  .prank.show .prank-card { animation: popIn .65s cubic-bezier(.2,1.5,.4,1) forwards; }
+  .prank-card .emoji { font-size: 54px; line-height: 1; display: inline-block; animation: laugh .6s ease-in-out infinite; }
+  .prank-card h2 { font-size: clamp(40px, 12vw, 50px); font-weight: 900; letter-spacing: -.05em; line-height: .98; margin-top: 8px; }
+  .prank-card h2 span { color: var(--pink); }
+  .prank-card .q { font-size: 17px; font-weight: 800; margin-top: 12px; line-height: 1.3; }
+  .prank-card p { font-size: 14.5px; color: #55576a; margin: 8px 0 16px; line-height: 1.45; }
+  .zero-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 4px; margin-bottom: 16px; background: #161823; color: #fff; font-size: 14px; font-weight: 700; }
+  .zero-badge b { color: var(--cyan); font-size: 17px; }
+
+  .fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 95; }
+  .shake { animation: shake .75s cubic-bezier(.36,.07,.19,.97) 2; }
+  .glitch { animation: glitch .28s steps(2) 6; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes blink { 50% { opacity: .35; } }
+  @keyframes blip { 0%, 100% { opacity: 0; transform: scale(.5); } 15% { opacity: 1; transform: scale(1.3); } 60% { opacity: .2; transform: scale(1); } }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 currentColor; } 80%, 100% { box-shadow: 0 0 0 8px transparent; } }
+  @keyframes readyGlow { 50% { box-shadow: 0 0 30px rgba(254,44,85,.7), 0 0 0 3px rgba(37,244,238,.4); } }
+  @keyframes nudge { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+  @keyframes flash { 50% { opacity: 1; } }
+  @keyframes popIn { to { opacity: 1; transform: scale(1) rotate(0); } }
+  @keyframes laugh { 0%,100% { transform: rotate(-10deg) scale(1); } 50% { transform: rotate(10deg) scale(1.12); } }
+  @keyframes glitch {
+    0% { transform: translate(0); filter: none; clip-path: none; }
+    20% { transform: translate(-5px, 2px); filter: hue-rotate(90deg) saturate(2); }
+    40% { transform: translate(5px, -2px); clip-path: inset(8% 0 34% 0); }
+    60% { transform: translate(-3px, 1px); clip-path: inset(48% 0 6% 0); filter: hue-rotate(-70deg); }
+    80% { transform: translate(4px, 0); filter: contrast(1.6); }
+    100% { transform: translate(0); filter: none; clip-path: none; }
+  }
+  @keyframes shake {
+    0%,100% { transform: translate(0,0) rotate(0); }
+    10% { transform: translate(-9px,4px) rotate(-1.5deg); }
+    20% { transform: translate(10px,-5px) rotate(1.5deg); }
+    30% { transform: translate(-8px,6px) rotate(-1deg); }
+    40% { transform: translate(8px,-3px) rotate(1deg); }
+    50% { transform: translate(-6px,3px) rotate(-.6deg); }
+    60% { transform: translate(5px,-2px) rotate(.5deg); }
+    75% { transform: translate(-3px,1px); }
+    90% { transform: translate(2px,0); }
+  }
+  @media (prefers-reduced-motion: reduce) { .shake, .glitch { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- Step 1: username -->
+  <section class="screen center active" id="s-user">
+    <div class="tag"><span class="live-dot"></span> Creator Studio · Algorithm Lab</div>
+    <div>
+      <h1>FYP <span class="neon">Radar</span></h1>
+      <p class="sub">Tune your account's signal and forecast your next viral wave.</p>
+    </div>
+    <form class="card" id="userForm" autocomplete="off" novalidate>
+      <label for="handleInput">Your @username</label>
+      <div class="input-wrap"><span>@</span><input id="handleInput" maxlength="24" placeholder="yourname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></div>
+      <button class="btn" type="submit">Scan my account</button>
+    </form>
+    <p class="fine">Simulation lab · Just your @ — nothing else needed</p>
+  </section>
+
+  <!-- Step 1b: radar scan -->
+  <section class="screen center" id="s-scan">
+    <div class="radar">
+      <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+      <div class="cross"></div>
+      <div class="sweep"></div>
+      <i class="blip b1"></i><i class="blip b2"></i><i class="blip b3"></i><i class="blip b4"></i>
+      <div class="radar-core js-initials">AB</div>
+    </div>
+    <div class="scan-pct" id="scanPct">0%</div>
+    <p class="scan-text" id="scanText">Scanning engagement potential…</p>
+    <p class="mono js-handle">@you</p>
+  </section>
+
+  <!-- Step 2: mixer -->
+  <section class="screen" id="s-mixer">
+    <div class="card tt-profile" data-profile="mixer" style="--av: 84px"></div>
+    <div class="card score-card">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#25F4EE"/><stop offset="1" stop-color="#FE2C55"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="11"/>
+          <circle id="scoreRing" cx="60" cy="60" r="52" fill="none" stroke="url(#ringGrad)" stroke-width="11" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="287.5"/>
+        </svg>
+        <div class="val" id="scoreVal">12%</div>
+      </div>
+      <div>
+        <h3>Projected Viral Score</h3>
+        <p>Drag every slider into MAX to peak your reach.</p>
+        <span class="sig" id="signalChip">SIGNAL: WEAK</span>
+      </div>
+    </div>
+    <div class="card mixer">
+      <div class="sl" data-key="hook" data-v="0.06">
+        <div class="sl-val">6</div>
+        <div class="sl-track" role="slider" tabindex="0" aria-label="Hook Power" aria-valuemin="0" aria-valuemax="100" aria-valuenow="6">
+          <div class="sl-max">MAX</div><div class="sl-fill"></div><div class="sl-thumb"></div>
+        </div>
+        <div class="sl-label">Hook<br>Power</div>
+      </div>
+      <div class="sl" data-key="reach" data-v="0.1">
+        <div class="sl-val">10</div>
+        <div class="sl-track" role="slider" tabindex="0" aria-label="FYP Reach" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10">
+          <div class="sl-max">MAX</div><div class="sl-fill"></div><div class="sl-thumb"></div>
+        </div>
+        <div class="sl-label">FYP<br>Reach</div>
+      </div>
+      <div class="sl" data-key="trend" data-v="0.08">
+        <div class="sl-val">8</div>
+        <div class="sl-track" role="slider" tabindex="0" aria-label="Trend Boost" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8">
+          <div class="sl-max">MAX</div><div class="sl-fill"></div><div class="sl-thumb"></div>
+        </div>
+        <div class="sl-label">Trend<br>Boost</div>
+      </div>
+    </div>
+    <div class="card turbo-row">
+      <div><b>⚡ Turbo Mode</b><small>Overclock the For You signal</small></div>
+      <button class="switch" id="turbo" role="switch" aria-checked="false" aria-label="Turbo Mode" type="button"></button>
+    </div>
+    <p class="hint" id="mixHint">Push all 3 sliders into MAX + enable Turbo</p>
+    <button class="btn" id="launchBtn" type="button" disabled>Launch boost</button>
+  </section>
+
+  <!-- Step 3: live dashboard (final screen) -->
+  <section class="screen" id="s-dash">
+    <div class="dash-title">
+      <h2>Boost Activated</h2>
+      <span class="active-pill" id="activePill"><span class="pulse-dot"></span> Active</span>
+    </div>
+    <div class="card tt-profile" data-profile="dash" style="--av: 80px"></div>
+    <div class="card chart-card" id="chartCard">
+      <div class="crash-flash"></div>
+      <div class="chart-top">
+        <div>
+          <small>Live forecast · projected views</small>
+          <div class="big-num" id="projViews">0</div>
+        </div>
+        <div class="delta" id="delta">▲ +0%</div>
+      </div>
+      <svg class="chart" id="chart" viewBox="0 0 320 110" aria-hidden="true">
+        <defs>
+          <linearGradient id="lineGrad" x1="0" x2="1">
+            <stop offset="0" stop-color="#25F4EE"/><stop offset="1" stop-color="#FE2C55"/>
+          </linearGradient>
+          <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#25F4EE" stop-opacity=".3"/><stop offset="1" stop-color="#25F4EE" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <line class="gl" x1="0" y1="25" x2="320" y2="25"/><line class="gl" x1="0" y1="55" x2="320" y2="55"/><line class="gl" x1="0" y1="85" x2="320" y2="85"/>
+        <path id="area" fill="url(#areaGrad)"/>
+        <path id="line" fill="none" stroke="url(#lineGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="head" r="4.5" fill="#FE2C55"/>
+      </svg>
+    </div>
+    <div class="card ticker-card">
+      <div class="ticker-head">Live activity</div>
+      <ul class="ticker" id="ticker"></ul>
+    </div>
+    <div class="warn">⚠️ Syncing with the feed — please don't close this page.</div>
+  </section>
+</div>
+
+<!-- Prank reveal -->
+<div class="prank" id="prank" aria-hidden="true">
+  <div class="prank-card" role="dialog" aria-live="assertive">
+    <div class="emoji">🤣</div>
+    <h2>HAHAHA!<br><span>PRANK!</span></h2>
+    <div class="q">Did you really think you could hack the algorithm?</div>
+    <p>You really waited a full minute for fake followers! Zero accounts were touched.</p>
+    <div class="zero-badge">Fake Followers Added: <b>0</b></div>
+    <button class="btn" id="resetBtn" type="button">Prank Another Friend</button>
+  </div>
+</div>
+
+<script>
+const PRANK_DELAY_MS = 60000; // ⏱ Time (ms) after the final screen before the prank reveal
+
+/* ---------- helpers ---------- */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const buzz = (p) => { try { navigator.vibrate?.(p); } catch (_) {} };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rint = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
+
+if (new URLSearchParams(location.search).get('menu') === '1') {
+  const a = document.createElement('a');
+  a.href = 'index.html'; a.className = 'back-link'; a.textContent = '←';
+  a.setAttribute('aria-label', 'Back to menu');
+  document.body.appendChild(a);
+}
+
+function fmt(n) {
+  n = Math.max(0, Math.round(n));
+  if (n < 1000) return String(n);
+  if (n < 1e6) { const v = n / 1000; return (v >= 100 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, '')) + 'K'; }
+  const v = n / 1e6; return (v >= 100 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, '')) + 'M';
+}
+function countUp(el, to, dur = 900) {
+  const from = el._v ?? 0; el._v = to;
+  const t0 = performance.now();
+  cancelAnimationFrame(el._raf);
+  (function f(t) {
+    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(from + (to - from) * e);
+    if (p < 1) el._raf = requestAnimationFrame(f);
+  })(t0);
+}
+
+/* ---------- confetti / emoji FX ---------- */
+const FX = (() => {
+  const cv = document.createElement('canvas');
+  cv.className = 'fx-canvas';
+  document.body.appendChild(cv);
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, parts = [], raf = 0, last = 0, rainUntil = 0, rainOpts = null;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  function resize() {
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * d; cv.height = H * d;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  addEventListener('resize', resize); resize();
+  function make(x, y, o) {
+    const ang = rnd(0, Math.PI * 2), sp = rnd(o.speedMin ?? 4, o.speedMax ?? 11);
+    return {
+      x, y,
+      vx: o.vx ?? Math.cos(ang) * sp,
+      vy: o.vy ?? Math.sin(ang) * sp - (o.lift ?? 4),
+      g: o.gravity ?? 0.28, rot: rnd(0, 6.28), vr: rnd(-0.25, 0.25),
+      w: rnd(6, 11), h: rnd(8, 16), color: pick(o.colors),
+      emoji: o.emojis && Math.random() < (o.emojiRate ?? 0.25) ? pick(o.emojis) : null,
+      size: rnd(22, 34), life: 0, max: rnd(o.lifeMin ?? 90, o.lifeMax ?? 160), wob: rnd(0, 6.28)
+    };
+  }
+  function start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }
+  function burst(x, y, n, o = {}) { for (let i = 0; i < n; i++) parts.push(make(x, y, o)); start(); }
+  function rain(ms, o = {}) { rainUntil = performance.now() + ms; rainOpts = o; start(); }
+  function mount(parent, z = 1) { parent.prepend(cv); cv.style.zIndex = z; }
+  function loop(t) {
+    const k = Math.min(3, (t - last) / 16.67); last = t;
+    if (t < rainUntil) for (let i = 0; i < (rainOpts.rate ?? 2); i++) parts.push(make(rnd(0, W), -30, { ...rainOpts, vx: rnd(-1.5, 1.5), vy: rnd(2, 5), lifeMin: 500, lifeMax: 700 }));
+    ctx.clearRect(0, 0, W, H);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.life += k;
+      p.vx *= Math.pow(0.985, k);
+      p.vy = p.vy * Math.pow(0.985, k) + p.g * k;
+      p.x += p.vx * k + Math.sin(p.life * 0.1 + p.wob) * 0.6 * k;
+      p.y += p.vy * k; p.rot += p.vr * k;
+      if (p.life > p.max || p.y > H + 60) { parts.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, (p.max - p.life) / 30));
+      ctx.translate(p.x, p.y);
+      if (p.emoji) {
+        ctx.rotate(p.rot * 0.3);
+        ctx.font = `${p.size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(p.emoji, 0, 0);
+      } else {
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.life * 0.15 + p.wob)) + 1);
+      }
+      ctx.restore();
+    }
+    if (parts.length || t < rainUntil) raf = requestAnimationFrame(loop);
+    else { raf = 0; ctx.clearRect(0, 0, W, H); }
+  }
+  return { burst, rain, mount };
+})();
+const COLORS = ['#25F4EE', '#FE2C55', '#FFE14D', '#8A7DFF', '#ffffff'];
+const LAUGHS = ['😂', '🤣', '🤡'];
+
+function show(id) { $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id)); }
+
+/* ---------- TikTok-style profile header (rendered into each [data-profile]) ---------- */
+const CHECK = '<svg class="tt-check js-check" viewBox="0 0 24 24" aria-label="Verified"><circle cx="12" cy="12" r="11" fill="#20D5EC"/><path d="M7 12.4l3.3 3.3L17.2 8.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const MENU = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+$$('[data-profile]').forEach((el) => {
+  const live = el.dataset.profile === 'dash';
+  el.innerHTML = `
+    <div class="tt-bar"><span class="js-name">Creator</span>${CHECK}${live ? '<span class="tt-live">LIVE</span>' : MENU}</div>
+    <div class="tt-avatar"><div class="in js-initials">AB</div><span class="tt-plus">+</span></div>
+    <div class="tt-handle"><span class="js-handle">@you</span>${CHECK}</div>
+    <div class="tt-stats">
+      <div class="tt-stat" data-k="following"><div class="tt-num"><b class="js-following">0</b></div><span class="l">Following</span></div>
+      <div class="tt-stat" data-k="followers"><div class="tt-num"><b class="js-followers">0</b><span class="tt-delta off js-dfol">+0</span></div><span class="l">Followers</span></div>
+      <div class="tt-stat" data-k="likes"><div class="tt-num"><b class="js-likes">0</b><span class="tt-delta off js-dlik">+0</span></div><span class="l">Likes</span></div>
+    </div>`;
+});
+
+const BASE = { following: rint(90, 260), followers: rint(800, 2600), likes: rint(4000, 9800) };
+const cur = { ...BASE };
+function paint(k, dur = 900) {
+  $$('.js-' + k).forEach((b) => countUp(b, cur[k], dur));
+  $$(`.tt-stat[data-k="${k}"]`).forEach((s) => { s.classList.add('tick'); clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove('tick'), 500); });
+}
+['following', 'followers', 'likes'].forEach((k) => $$('.js-' + k).forEach((b) => countUp(b, cur[k], 10)));
+
+/* ---------- Step 1: username + radar scan ---------- */
+let handle = '';
+const cleanHandle = (v) => v.trim().replace(/^@+/, '').replace(/[^\p{L}\p{N}._]/gu, '').slice(0, 24);
+function initials(h) {
+  const parts = h.split(/[._]+/).filter(Boolean);
+  return (parts.length > 1 ? parts[0][0] + parts[1][0] : h.slice(0, 2)).toUpperCase();
+}
+const displayName = (h) => h.split(/[._]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') || h;
+
+$('#userForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const h = cleanHandle($('#handleInput').value);
+  const wrap = $('.input-wrap');
+  if (!h) { wrap.classList.remove('err'); void wrap.offsetWidth; wrap.classList.add('err'); buzz(60); return; }
+  handle = h;
+  $$('.js-handle').forEach((el) => (el.textContent = '@' + h));
+  $$('.js-name').forEach((el) => (el.textContent = displayName(h)));
+  $$('.js-initials').forEach((el) => (el.textContent = initials(h)));
+  $('#handleInput').blur();
+  buzz(12);
+  runScan();
+});
+
+function runScan() {
+  show('s-scan');
+  const msgs = ['Scanning engagement potential…', 'Mapping audience clusters…', 'Reading hook retention…', 'Signal locked ✓'];
+  const t0 = performance.now(), dur = 3200;
+  (function f(t) {
+    const p = Math.min(1, (t - t0) / dur);
+    $('#scanPct').textContent = Math.round(p * 100) + '%';
+    $('#scanText').textContent = msgs[Math.min(msgs.length - 1, Math.floor(p * msgs.length))];
+    if (p < 1) requestAnimationFrame(f);
+    else { buzz([10, 40, 10]); setTimeout(() => show('s-mixer'), 450); }
+  })(t0);
+}
+
+/* ---------- Step 2: 3-slider mixer + turbo ---------- */
+const vals = { hook: 0.06, reach: 0.1, trend: 0.08 };
+let turbo = false, ready = false, target = 12, shown = 12, lerpRaf = 0;
+const C = 2 * Math.PI * 52;
+const PROJ = { followers: 48000, likes: 126000 }; // projected gain at 99%
+
+$$('.sl').forEach((sl) => {
+  const track = sl.querySelector('.sl-track');
+  let v = parseFloat(sl.dataset.v), lastDecile = Math.floor(v * 10);
+  function set(nv) {
+    v = clamp(nv, 0, 1);
+    sl.style.setProperty('--v', v);
+    sl.querySelector('.sl-val').textContent = Math.round(v * 100);
+    track.setAttribute('aria-valuenow', Math.round(v * 100));
+    const wasMax = sl.classList.contains('maxed');
+    const isMax = v >= 0.85;
+    sl.classList.toggle('maxed', isMax);
+    const d = Math.floor(v * 10);
+    if (isMax && !wasMax) buzz(30); else if (d !== lastDecile) buzz(4);
+    lastDecile = d;
+    vals[sl.dataset.key] = v;
+    recompute();
+  }
+  const fromEvent = (e) => { const r = track.getBoundingClientRect(); return 1 - (e.clientY - r.top - 11) / (r.height - 22); };
+  track.addEventListener('pointerdown', (e) => { e.preventDefault(); track.setPointerCapture(e.pointerId); sl.classList.add('drag'); set(fromEvent(e)); });
+  track.addEventListener('pointermove', (e) => { if (track.hasPointerCapture(e.pointerId)) set(fromEvent(e)); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => track.addEventListener(t, () => sl.classList.remove('drag')));
+  track.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { set(v + 0.05); e.preventDefault(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { set(v - 0.05); e.preventDefault(); }
+  });
+  set(v);
+});
+
+$('#turbo').addEventListener('click', (e) => {
+  turbo = !turbo;
+  e.currentTarget.setAttribute('aria-checked', String(turbo));
+  buzz(turbo ? [15, 30, 25] : 10);
+  recompute();
+});
+
+function recompute() {
+  const ks = Object.values(vals);
+  const avg = ks.reduce((a, b) => a + b, 0) / ks.length;
+  const allMax = ks.every((x) => x >= 0.85);
+  let s = 12 + (Math.max(0, avg - 0.08) / 0.92) * 80 + (turbo ? 6 : 0);
+  s = allMax && turbo ? 99 : Math.min(s, 94);
+  target = clamp(Math.round(s), 12, 99);
+  const wasReady = ready;
+  ready = allMax && turbo;
+  const btn = $('#launchBtn');
+  btn.disabled = !ready;
+  btn.classList.toggle('ready', ready);
+  const hint = $('#mixHint');
+  const left = ks.filter((x) => x < 0.85).length;
+  hint.classList.toggle('ok', ready);
+  hint.textContent = ready ? '✓ Peak signal reached — ready to launch'
+    : left ? `Push ${left} more slider${left === 1 ? '' : 's'} into MAX${turbo ? '' : ' + enable Turbo'}`
+    : 'Now flip on Turbo Mode ⚡';
+  if (ready && !wasReady) buzz([20, 40, 20, 40, 60]);
+  if (!lerpRaf) lerpRaf = requestAnimationFrame(lerp);
+}
+
+function lerp() {
+  shown += (target - shown) * 0.12;
+  if (Math.abs(target - shown) < 0.2) shown = target;
+  const val = Math.round(shown);
+  $('#scoreVal').textContent = val + '%';
+  $('#scoreRing').style.strokeDashoffset = C * (1 - shown / 100);
+  const chip = $('#signalChip');
+  chip.textContent = val >= 95 ? 'SIGNAL: VIRAL' : val >= 55 ? 'SIGNAL: RISING' : 'SIGNAL: WEAK';
+  chip.classList.toggle('good', val >= 55 && val < 95);
+  chip.classList.toggle('viral', val >= 95);
+  // live "+K" projection badges on the mixer profile
+  const p = (shown - 12) / 87;
+  const mix = $('[data-profile="mixer"]');
+  const dF = mix.querySelector('.js-dfol'), dL = mix.querySelector('.js-dlik');
+  dF.textContent = '+' + fmt(PROJ.followers * p); dL.textContent = '+' + fmt(PROJ.likes * p);
+  dF.classList.toggle('off', p < 0.03); dL.classList.toggle('off', p < 0.03);
+  lerpRaf = shown === target ? 0 : requestAnimationFrame(lerp);
+}
+
+$('#launchBtn').addEventListener('click', () => {
+  if (!ready) return;
+  buzz([30, 50, 80]);
+  startDashboard();
+});
+
+/* ---------- Step 3: live forecast dashboard ---------- */
+const MAXP = 26;
+let data = [], views = 0, domLo = 0, domHi = 1, chartRaf = 0, pushTimer = 0, tickTimer = 0;
+let crashT0 = 0, crashing = false, lastPush = 0;
+const TICKS = [
+  '+420 views predicted', 'Engagement wave queued', 'FYP slot reserved for {h}', '+1.2K likes forecast',
+  'Hook score verified ✓', 'Trend match: 97%', 'Syncing with For You feed…', '+3.8K reach predicted',
+  'Creator signal boosted', 'Audience cluster #4 unlocked', '+860 shares forecast', 'Retention curve optimized'
+];
+
+function startDashboard() {
+  show('s-dash');
+  const dash = $('[data-profile="dash"]');
+  dash.querySelectorAll('.tt-delta').forEach((d) => d.classList.add('off'));
+  let v = 100;
+  for (let i = 0; i < 6; i++) { v += 3 + Math.random() * 6; data.push(v); }
+  domLo = data[0]; domHi = data[data.length - 1] * 1.04;
+  views = 1200 + Math.floor(Math.random() * 400);
+  lastPush = performance.now();
+  pushTimer = setInterval(pushPoint, 650);
+  addTick(); tickTimer = setInterval(addTick, 2200);
+  chartRaf = requestAnimationFrame(renderChart);
+  setTimeout(() => $$('.js-check').forEach((c) => c.classList.add('on')), 1200); // badge "unlocks"
+  setTimeout(triggerPrank, PRANK_DELAY_MS); // silent — no countdown shown
+}
+
+function pushPoint() {
+  const lastV = data[data.length - 1];
+  data.push(lastV + 2 + Math.random() * 9 + (Math.random() < 0.15 ? 12 : 0));
+  if (data.length > MAXP) data.shift();
+  lastPush = performance.now();
+  views += 120 + Math.floor(Math.random() * 780);
+  $('#projViews').textContent = views.toLocaleString('en-US');
+  $('#delta').textContent = '▲ +' + Math.min(999, Math.round((views / 1200 - 1) * 100)) + '%';
+  // profile visibly "boosting" live
+  cur.followers += rint(40, 260);
+  cur.likes += rint(150, 900);
+  if (Math.random() < 0.2) { cur.following += 1; paint('following', 500); }
+  paint('followers', 600); paint('likes', 600);
+}
+
+function addTick() {
+  const ul = $('#ticker');
+  const li = document.createElement('li');
+  li.textContent = TICKS[(Math.random() * TICKS.length) | 0].replace('{h}', '@' + handle);
+  const t = document.createElement('time'); t.textContent = 'now'; li.appendChild(t);
+  ul.querySelectorAll('time').forEach((el, i) => (el.textContent = `${(i + 1) * 2}s`));
+  ul.prepend(li);
+  while (ul.children.length > 3) ul.lastElementChild.remove();
+}
+
+function smoothPath(pts) {
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+    d += ` Q${pts[i][0].toFixed(1)},${pts[i][1].toFixed(1)} ${mx.toFixed(1)},${my.toFixed(1)}`;
+  }
+  const l = pts[pts.length - 1];
+  return d + ` L${l[0].toFixed(1)},${l[1].toFixed(1)}`;
+}
+
+function renderChart(t) {
+  const n = data.length;
+  const lo = Math.min(...data), hi = Math.max(...data) * 1.04;
+  domLo += (lo - domLo) * 0.08; domHi += (hi - domHi) * 0.08;
+  const full = n >= MAXP;
+  const phase = full ? clamp((t - lastPush) / 650, 0, 1) : 0;
+  const step = 300 / (MAXP - 1);
+  const crashP = crashing ? clamp((t - crashT0) / 1300, 0, 1) : 0;
+  const ce = crashP * crashP * (3 - 2 * crashP);
+  const pts = data.map((v, i) => {
+    const x = 6 + (full ? (i - phase) * step : i * step);
+    let y = 100 - ((v - domLo) / Math.max(1, domHi - domLo)) * 88;
+    if (crashing) {
+      const drop = Math.pow(clamp((i - (n - 10)) / 9, 0, 1), 1.4);
+      y = y + (135 - y) * drop * ce;
+    }
+    return [x, y];
+  });
+  const d = smoothPath(pts);
+  const last = pts[pts.length - 1];
+  $('#line').setAttribute('d', d);
+  $('#area').setAttribute('d', `${d} L${last[0].toFixed(1)},110 L${pts[0][0].toFixed(1)},110 Z`);
+  $('#head').setAttribute('cx', last[0].toFixed(1));
+  $('#head').setAttribute('cy', Math.min(106, last[1]).toFixed(1));
+  if (crashing && crashP >= 1) { chartRaf = 0; return; }
+  chartRaf = requestAnimationFrame(renderChart);
+}
+
+/* ---------- Prank reveal: chart crash → prank card ---------- */
+function triggerPrank() {
+  clearInterval(pushTimer); clearInterval(tickTimer);
+  crashing = true; crashT0 = performance.now();
+  if (!chartRaf) chartRaf = requestAnimationFrame(renderChart);
+  const card = $('#chartCard');
+  card.classList.add('crashed', 'glitch');
+  const prof = $('[data-profile="dash"]');
+  prof.classList.add('crashed', 'glitch');
+  $('#line').setAttribute('stroke', '#FE2C55');
+  $('#area').setAttribute('fill', 'rgba(254,44,85,.15)');
+  const pill = $('#activePill');
+  pill.classList.add('bad');
+  pill.innerHTML = '<span class="pulse-dot"></span> Crashed';
+  $$('.js-check').forEach((c) => c.classList.remove('on'));
+  // numbers drain back to where they started
+  Object.assign(cur, BASE);
+  ['following', 'followers', 'likes'].forEach((k) => paint(k, 1200));
+  const n = views, t0 = performance.now();
+  (function drain(t) {
+    const p = Math.min(1, (t - t0) / 1200);
+    $('#projViews').textContent = Math.round(n * (1 - p)).toLocaleString('en-US');
+    if (p < 1) requestAnimationFrame(drain);
+  })(t0);
+  $('#delta').textContent = '▼ −99.9%';
+  document.body.classList.add('shake');
+  buzz([100, 50, 100, 50, 250]);
+  setTimeout(() => document.body.classList.remove('shake'), 1600);
+
+  setTimeout(() => {
+    const pr = $('#prank');
+    FX.mount(pr, 1);   // confetti renders behind the prank card
+    pr.classList.add('show');
+    pr.setAttribute('aria-hidden', 'false');
+    FX.burst(innerWidth / 2, innerHeight * 0.4, 110, { colors: COLORS, emojis: LAUGHS, emojiRate: 0.18, speedMin: 6, speedMax: 16 });
+    FX.rain(4500, { colors: COLORS, emojis: LAUGHS, emojiRate: 0.12, rate: 2, gravity: 0.08 });
+    buzz([40, 40, 40]);
+  }, 1700);
+}
+
+$('#resetBtn').addEventListener('click', () => location.replace(location.pathname + location.search));
+</script>
+</body>
+</html>

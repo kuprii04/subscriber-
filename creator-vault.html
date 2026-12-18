@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F6F9">
+<title>Creator Vault — Mystery Creator Pass</title>
+<style>
+  :root {
+    --bg: #F4F6F9;
+    --ink: #161823;
+    --muted: rgba(22,24,35,.58);
+    --pill: #F1F1F2;
+    --hair: rgba(22,24,35,.12);
+    --pink: #FE2C55;
+    --cyan: #25F4EE;
+    --violet: #7A5CFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    font-family: "TikTok Sans", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(70% 40% at 10% 0%, rgba(37,244,238,.10), transparent 70%),
+      radial-gradient(70% 40% at 100% 30%, rgba(254,44,85,.07), transparent 70%),
+      var(--bg);
+    overflow: hidden; touch-action: manipulation;
+    -webkit-font-smoothing: antialiased;
+    user-select: none; -webkit-user-select: none;
+  }
+  input { user-select: text; -webkit-user-select: text; }
+
+  .app { position: relative; width: 100%; max-width: 460px; height: 100dvh; margin: 0 auto; overflow: hidden; }
+  .col {
+    position: relative; z-index: 2;
+    height: 100%; overflow-y: auto; scrollbar-width: none;
+    display: flex; flex-direction: column; gap: 12px;
+    padding: calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 16px);
+  }
+  .col::-webkit-scrollbar { display: none; }
+  .col.prank-mode { justify-content: center; }
+
+  .back-link {
+    position: fixed; z-index: 60;
+    top: calc(env(safe-area-inset-top) + 12px); left: 12px;
+    width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 17px; font-weight: 700; text-decoration: none;
+    color: var(--ink); background: rgba(255,255,255,.85);
+    box-shadow: 0 1px 6px rgba(22,24,35,.08);
+    opacity: .75;
+  }
+
+  .top { flex: none; height: 32px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; font-size: 15px; transition: opacity .4s; }
+  .mark { width: 22px; height: 22px; border-radius: 7px; background: var(--ink); box-shadow: -2px -2px 0 var(--cyan), 2px 2px 0 var(--pink); }
+
+  .panel { display: none; flex-direction: column; gap: 12px; }
+  .panel.active { display: flex; animation: fadeUp .55s cubic-bezier(.2,.9,.25,1) both; }
+  .panel.leaving { animation: fadeOut .35s ease forwards; }
+  #p-user { flex: 1; justify-content: center; padding-bottom: 40px; }
+  h1 { font-size: clamp(36px, 11vw, 44px); font-weight: 800; letter-spacing: -.045em; line-height: 1.04; }
+  h1 span { color: var(--pink); }
+  h2 { font-size: 19px; font-weight: 800; letter-spacing: -.025em; }
+  .sub { color: var(--muted); font-size: 16px; line-height: 1.45; }
+  .sub.small { font-size: 13.5px; margin-top: -9px; }
+  .frost {
+    background: rgba(255,255,255,.8);
+    border: 1px solid rgba(255,255,255,.95);
+    border-radius: 16px; padding: 16px;
+    box-shadow: 0 10px 30px rgba(30,40,70,.07);
+    backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+  .input-wrap { display: flex; align-items: center; gap: 6px; height: 52px; padding: 0 14px; background: var(--pill); border: 2px solid transparent; border-radius: 8px; transition: border-color .2s, background .2s; }
+  .input-wrap:focus-within { background: #fff; border-color: var(--pink); }
+  .input-wrap.err { border-color: var(--pink); animation: nudge .4s; }
+  .input-wrap span { font-weight: 700; color: var(--muted); font-size: 18px; }
+  .input-wrap input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 17px; font-weight: 600; color: var(--ink); }
+  .btn { appearance: none; border: 0; cursor: pointer; width: 100%; height: 48px; flex: none; border-radius: 6px; font: inherit; font-size: 16px; font-weight: 700; color: #fff; background: var(--pink); transition: transform .15s, opacity .3s, filter .2s; }
+  .btn:active { transform: scale(.97); }
+  form .btn { margin-top: 14px; }
+
+  /* ---------- Creator Pass = TikTok profile preview card (3D flip) ---------- */
+  .pass-scene { flex: none; perspective: 1400px; height: 352px; transition: height .7s cubic-bezier(.3,1.2,.4,1); animation: passIn .8s cubic-bezier(.2,1.2,.3,1) both; }
+  .pass-scene.big { height: min(470px, 74dvh); }
+  .pass { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transition: transform 1.2s cubic-bezier(.3,1.35,.45,1); }
+  .pass.flipped { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; border-radius: 20px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .front {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 12px 14px 14px;
+    background: #ffffff;
+    box-shadow: 0 20px 46px rgba(40,50,90,.14), 0 2px 8px rgba(40,50,90,.06);
+  }
+  .pass.flipped .front { pointer-events: none; }
+  .holo { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 32%, rgba(37,244,238,.10) 45%, rgba(254,44,85,.08) 52%, transparent 64%); background-size: 260% 100%; animation: sheen 5s ease-in-out infinite; }
+
+  .tt-bar { position: relative; width: 100%; height: 26px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 15px; font-weight: 700; flex: none; }
+  .tt-bar .ico { position: absolute; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; color: var(--ink); }
+  .tt-bar .ico.l { left: 0; } .tt-bar .ico.r { right: 0; }
+  .tt-avatar { position: relative; width: 84px; height: 84px; margin-top: 6px; border-radius: 50%; padding: 2.5px; flex: none; background: conic-gradient(from 210deg, var(--cyan), var(--pink), var(--cyan)); }
+  .tt-avatar .in { width: 100%; height: 100%; border-radius: 50%; border: 3px solid #fff; display: grid; place-items: center; font-size: 27px; font-weight: 800; color: #fff; background: linear-gradient(145deg, #3b3e4c, #161823); }
+  .tt-plus { position: absolute; right: 0; bottom: 1px; width: 24px; height: 24px; border-radius: 50%; border: 3px solid #fff; background: var(--pink); color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 700; line-height: 1; }
+  .tt-handle { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 8px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; flex: none; }
+  .check-slot { width: 16px; height: 16px; border-radius: 50%; border: 1.5px dashed rgba(32,213,236,.7); display: grid; place-items: center; transition: border-color .3s; }
+  .check-slot svg { width: 16px; height: 16px; transform: scale(0); transition: transform .55s cubic-bezier(.2,1.8,.4,1); }
+  .check-slot.on { border-color: transparent; }
+  .check-slot.on svg { transform: scale(1); }
+  .tt-stats { display: flex; justify-content: center; margin-top: 10px; width: 100%; flex: none; }
+  .tt-stat { position: relative; flex: 1; max-width: 110px; padding: 0 6px; }
+  .tt-stat + .tt-stat::before { content: ""; position: absolute; left: 0; top: 22%; height: 56%; width: 1px; background: var(--hair); }
+  .tt-stat b { display: block; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; transition: color .4s; }
+  .tt-stat span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+  .tt-stat.tick b { color: var(--pink); }
+  .bio { margin-top: 8px; font-size: 13px; color: var(--ink); flex: none; }
+  .bio em { font-style: normal; color: var(--pink); font-weight: 700; }
+  .tt-actions { display: flex; gap: 6px; margin-top: 9px; flex: none; }
+  .tt-btn { height: 30px; padding: 0 14px; border-radius: 4px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; background: var(--pill); color: var(--ink); }
+  .tt-btn.red { background: var(--pink); color: #fff; }
+  .tt-btn.red::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: blink 1.4s infinite; }
+  .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: 100%; margin-top: auto; flex: none; }
+  .thumb { position: relative; height: 70px; border-radius: 4px; overflow: hidden; }
+  .thumb:nth-child(1) { background: linear-gradient(160deg, #ffd3dc, #FE2C55); }
+  .thumb:nth-child(2) { background: linear-gradient(160deg, #c9fbf9, #12b8b2); }
+  .thumb:nth-child(3) { background: linear-gradient(160deg, #e6ddff, #7A5CFF); }
+  .thumb::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 70% 30%, rgba(255,255,255,.45), transparent 45%); }
+  .thumb span { position: absolute; left: 6px; bottom: 4px; font-size: 11.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.35); }
+
+  .back {
+    transform: rotateY(180deg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    padding: 24px 20px;
+    background: linear-gradient(150deg, #FFE14D 0%, #FFC1D0 55%, #FE2C55 100%);
+    box-shadow: 0 24px 60px rgba(254,44,85,.35);
+    color: #1a1020;
+  }
+  .bk-emoji { font-size: 58px; line-height: 1; animation: laugh .6s ease-in-out infinite; }
+  .back h2 { font-size: clamp(32px, 10vw, 42px); font-weight: 900; letter-spacing: -.05em; line-height: 1; margin-top: 10px; }
+  .back h2 small { display: block; font-size: .62em; letter-spacing: -.03em; margin-top: 6px; }
+  .back p { font-size: 14.5px; line-height: 1.45; margin: 12px 0 14px; color: #3a2236; font-weight: 600; }
+  .zero { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 4px; background: #1a1020; color: #fff; font-size: 14px; font-weight: 700; margin-bottom: 16px; }
+  .zero b { color: #FFE14D; font-size: 17px; }
+  .bk-btn { max-width: 280px; background: #fff; color: #1a1020; }
+
+  /* ---------- Capsules ---------- */
+  .caps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .cap {
+    appearance: none; border: 0; cursor: pointer; font: inherit; color: var(--ink);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 12px 6px 10px; border-radius: 16px;
+    background: rgba(255,255,255,.8);
+    box-shadow: 0 6px 20px rgba(30,40,70,.06);
+    transition: transform .35s cubic-bezier(.2,1.4,.4,1), opacity .3s, box-shadow .3s;
+  }
+  .cap span { font-size: 12.5px; font-weight: 700; }
+  .cap em { font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--muted); margin-top: -5px; }
+  .orb { position: relative; width: 52px; height: 66px; border-radius: 34px; background: var(--g); box-shadow: inset -5px -8px 14px rgba(0,0,0,.18), inset 5px 7px 12px rgba(255,255,255,.6), 0 10px 20px var(--glow); animation: float 3.2s ease-in-out infinite; will-change: transform; }
+  .cap:nth-child(2) .orb { animation-delay: -1s; }
+  .cap:nth-child(3) .orb { animation-delay: -2s; }
+  .orb::before { content: ""; position: absolute; left: 15%; top: 8%; width: 34%; height: 28%; border-radius: 50%; background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,0)); }
+  .orb::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 2px; background: rgba(255,255,255,.55); border-radius: 2px; }
+  .cap[data-pack="bronze"] { --g: linear-gradient(160deg, #f7d0ad, #c97b46 55%, #8a4b25); --glow: rgba(201,123,70,.4); --accent: #c97b46; }
+  .cap[data-pack="gold"] { --g: linear-gradient(160deg, #fff4c2, #f5c542 50%, #b8860b); --glow: rgba(245,197,66,.5); --accent: #e0a91f; }
+  .cap[data-pack="diamond"] { --g: linear-gradient(160deg, #e6fcff, #8fd8ff 45%, #a98bff); --glow: rgba(143,160,255,.5); --accent: #7A5CFF; }
+  .caps.has-sel .cap:not(.sel) { opacity: .4; transform: scale(.93); }
+  .cap.sel { transform: translateY(-4px); box-shadow: 0 12px 28px var(--glow), 0 0 0 2px var(--accent); }
+  .cap.sel .orb { animation: none; }
+  .orb.open { animation: openPop .55s cubic-bezier(.2,.9,.3,1) forwards !important; }
+
+  .hold-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .hold { position: relative; width: 116px; height: 116px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; font: inherit; background: radial-gradient(circle at 40% 32%, #ffffff, #eceff5); box-shadow: 0 12px 26px rgba(30,40,70,.13), inset 0 -4px 10px rgba(0,0,0,.05); touch-action: none; -webkit-touch-callout: none; transition: transform .2s, opacity .3s; }
+  .hold:disabled { opacity: .45; cursor: default; }
+  .hold.charging { transform: scale(.95); }
+  .hold svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+  .hold-label { position: relative; font-size: 11px; font-weight: 800; letter-spacing: .1em; line-height: 1.35; color: var(--ink); text-align: center; pointer-events: none; }
+  .hold-label b { display: block; font-size: 20px; letter-spacing: 0; margin-bottom: 2px; }
+  .hint { text-align: center; font-size: 13px; color: var(--muted); font-weight: 600; min-height: 18px; }
+
+  /* ---------- reveal ---------- */
+  .chips { display: grid; gap: 7px; }
+  .chip-row { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; background: rgba(255,255,255,.85); box-shadow: 0 4px 16px rgba(30,40,70,.06); opacity: 0; transform: translateY(12px) scale(.96); }
+  .panel.active .chip-row { animation: chipIn .5s cubic-bezier(.2,1.4,.4,1) forwards; }
+  .panel.active .chip-row:nth-child(2) { animation-delay: .15s; }
+  .panel.active .chip-row:nth-child(3) { animation-delay: .3s; }
+  .chip-row i { font-style: normal; flex: none; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; font-size: 17px; background: var(--pill); }
+  .chip-row b { font-size: 14.5px; font-weight: 700; }
+  .chip-row small { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .chip-row::after { content: "NEW"; margin-left: auto; font-size: 10px; font-weight: 800; letter-spacing: .06em; padding: 3px 7px; border-radius: 4px; color: #fff; background: var(--pink); }
+
+  /* ---------- syncing ---------- */
+  .sync-card { text-align: center; padding: 18px 16px; }
+  .orb-spin { width: 46px; height: 46px; margin: 0 auto 10px; border-radius: 50%; background: conic-gradient(from 0deg, var(--pink), var(--cyan), var(--pink)); -webkit-mask: radial-gradient(circle, transparent 55%, #000 57%); mask: radial-gradient(circle, transparent 55%, #000 57%); animation: spin 1.4s linear infinite; }
+  .sync-card h3 { font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
+  .pill { display: flex; align-items: flex-start; gap: 10px; text-align: left; margin: 12px 0 10px; padding: 10px 14px; border-radius: 999px; background: var(--pill); font-size: 13.5px; font-weight: 600; line-height: 1.4; color: #3a3f4c; }
+  .pill b { color: var(--ink); }
+  .pill-dot { flex: none; margin-top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--pink); animation: ping 1.6s infinite; }
+  .shimmer { height: 4px; border-radius: 99px; background: #e8eaef; overflow: hidden; position: relative; }
+  .shimmer i { position: absolute; top: 0; bottom: 0; width: 40%; border-radius: inherit; background: linear-gradient(90deg, transparent, var(--pink), var(--cyan), transparent); animation: slide 1.6s ease-in-out infinite; }
+  .keep { margin-top: 10px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .ambient { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .ambient span { position: absolute; bottom: -40px; animation: floatUp linear forwards; opacity: 0; }
+
+  .fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 95; }
+  .shake { animation: shake .75s cubic-bezier(.36,.07,.19,.97) 2; }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeOut { to { opacity: 0; transform: translateY(10px) scale(.98); } }
+  @keyframes passIn { from { opacity: 0; transform: translateY(30px) rotateX(25deg) scale(.92); } to { opacity: 1; transform: none; } }
+  @keyframes sheen { 0%, 100% { background-position: 120% 0; } 50% { background-position: -20% 0; } }
+  @keyframes float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-5px) rotate(3deg); } }
+  @keyframes openPop { 0% { transform: scale(1); filter: brightness(1); } 40% { transform: scale(1.35); filter: brightness(2) saturate(1.5); } 100% { transform: scale(1.7); opacity: 0; filter: brightness(3); } }
+  @keyframes chipIn { to { opacity: 1; transform: none; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes slide { 0% { left: -40%; } 100% { left: 100%; } }
+  @keyframes blink { 50% { opacity: .3; } }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(254,44,85,.6); } 80%, 100% { box-shadow: 0 0 0 9px rgba(254,44,85,0); } }
+  @keyframes floatUp { 0% { opacity: 0; transform: translateY(0) scale(.6); } 15% { opacity: .9; } 100% { opacity: 0; transform: translateY(-110dvh) translateX(var(--dx)) scale(1.1) rotate(var(--r)); } }
+  @keyframes laugh { 0%,100% { transform: rotate(-10deg) scale(1); } 50% { transform: rotate(10deg) scale(1.12); } }
+  @keyframes nudge { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  @keyframes shake {
+    0%,100% { transform: translate(0,0) rotate(0); }
+    10% { transform: translate(-9px,4px) rotate(-1.5deg); }
+    20% { transform: translate(10px,-5px) rotate(1.5deg); }
+    30% { transform: translate(-8px,6px) rotate(-1deg); }
+    40% { transform: translate(8px,-3px) rotate(1deg); }
+    50% { transform: translate(-6px,3px) rotate(-.6deg); }
+    60% { transform: translate(5px,-2px) rotate(.5deg); }
+    75% { transform: translate(-3px,1px); }
+    90% { transform: translate(2px,0); }
+  }
+  @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="ambient" id="ambient"></div>
+  <main class="col" id="col">
+    <header class="top" id="top"><span class="mark"></span> Creator Vault</header>
+
+    <!-- Step 1: username -->
+    <section class="panel active" id="p-user">
+      <h1>Unlock your<br><span>Creator Pass.</span></h1>
+      <p class="sub">Claim a personal pass, then crack open a mystery capsule.</p>
+      <form class="frost" id="userForm" autocomplete="off" novalidate>
+        <label for="handleInput">Your @username</label>
+        <div class="input-wrap"><span>@</span><input id="handleInput" maxlength="24" placeholder="yourname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></div>
+        <button class="btn" type="submit">Generate my pass</button>
+      </form>
+    </section>
+
+    <!-- Creator Pass: front = TikTok profile preview, back = prank -->
+    <div class="pass-scene" id="passScene" hidden>
+      <div class="pass" id="pass">
+        <div class="face front">
+          <div class="holo"></div>
+          <div class="tt-bar">
+            <svg class="ico l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 20c.8-3.5 3.6-5.5 7-5.5 1.5 0 2.9.4 4 1.1M18 14v6M15 17h6"/></svg>
+            <span class="js-name">Creator</span>
+            <svg class="ico r" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </div>
+          <div class="tt-avatar"><div class="in js-initials">AB</div><span class="tt-plus">+</span></div>
+          <div class="tt-handle">
+            <span class="js-handle">@you</span>
+            <span class="check-slot" id="checkSlot" title="Verified preview slot"><svg viewBox="0 0 24 24" aria-label="Verified"><circle cx="12" cy="12" r="11" fill="#20D5EC"/><path d="M7 12.4l3.3 3.3L17.2 8.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </div>
+          <div class="tt-stats">
+            <div class="tt-stat" data-k="following"><b>0</b><span>Following</span></div>
+            <div class="tt-stat" data-k="followers"><b>0</b><span>Followers</span></div>
+            <div class="tt-stat" data-k="likes"><b>0</b><span>Likes</span></div>
+          </div>
+          <div class="bio">Creator · <em id="tier">Pending Upgrade</em></div>
+          <div class="tt-actions"><span class="tt-btn red" id="statusBtn">Upgrade pending</span><span class="tt-btn">Edit profile</span></div>
+          <div class="thumbs">
+            <div class="thumb"><span>▷ 12.4K</span></div>
+            <div class="thumb"><span>▷ 8.1K</span></div>
+            <div class="thumb"><span>▷ 3.7K</span></div>
+          </div>
+        </div>
+        <div class="face back">
+          <div class="bk-emoji">🤡</div>
+          <h2>HAHAHA!<small>GOTCHA — PRANK!</small></h2>
+          <p>You really waited a full minute for fake followers! Zero accounts were touched.</p>
+          <div class="zero">Fake Followers Added: <b>0</b></div>
+          <button class="btn bk-btn" id="resetBtn" type="button">Prank Another Friend</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: capsules + hold-to-crack -->
+    <section class="panel" id="p-caps">
+      <h2>Pick a Mystery Capsule</h2>
+      <div class="caps" id="caps">
+        <button class="cap" data-pack="bronze" type="button"><div class="orb"></div><span>Bronze Pack</span><em>Common</em></button>
+        <button class="cap" data-pack="gold" type="button"><div class="orb"></div><span>Gold Vault</span><em>Rare</em></button>
+        <button class="cap" data-pack="diamond" type="button"><div class="orb"></div><span>Diamond Surge</span><em>Legendary</em></button>
+      </div>
+      <div class="hold-wrap">
+        <button class="hold" id="holdBtn" type="button" disabled aria-label="Hold to unlock">
+          <svg viewBox="0 0 136 136" aria-hidden="true">
+            <defs>
+              <linearGradient id="holdGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#25F4EE"/><stop offset=".5" stop-color="#7A5CFF"/><stop offset="1" stop-color="#FE2C55"/>
+              </linearGradient>
+            </defs>
+            <circle cx="68" cy="68" r="60" fill="none" stroke="#e4e8ef" stroke-width="8"/>
+            <circle id="holdRing" cx="68" cy="68" r="60" fill="none" stroke="url(#holdGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="376.99" stroke-dashoffset="376.99" style="filter:drop-shadow(0 0 6px rgba(254,44,85,.45))"/>
+          </svg>
+          <span class="hold-label"><b>🔓</b>HOLD TO<br>UNLOCK</span>
+        </button>
+        <p class="hint" id="holdHint">Tap a capsule to select it</p>
+      </div>
+    </section>
+
+    <!-- Step 3: reveal -->
+    <section class="panel" id="p-reveal">
+      <h2>Capsule unlocked! ✨</h2>
+      <p class="sub small" id="revealPack">Gold Vault bonuses</p>
+      <div class="chips">
+        <div class="chip-row"><i>🚀</i><div><b>+100K Reach Token</b><small>Boosts distribution of your next posts</small></div></div>
+        <div class="chip-row"><i>⭐</i><div><b>Priority Feed Slot</b><small>Front-of-queue placement</small></div></div>
+        <div class="chip-row"><i>✔️</i><div><b>Verified Preview</b><small>Blue check on your profile</small></div></div>
+      </div>
+      <button class="btn" id="applyBtn" type="button">Apply to Profile</button>
+    </section>
+
+    <!-- Step 4: syncing (final screen) -->
+    <section class="panel" id="p-sync">
+      <div class="frost sync-card">
+        <div class="orb-spin"></div>
+        <h3>Syncing Creator Pass</h3>
+        <div class="pill"><span class="pill-dot"></span><span>Applying Creator Pass to <b class="js-handle">@you</b>… Est. arrival: ~1 minute.</span></div>
+        <div class="shimmer"><i></i></div>
+        <p class="keep">Boost activated · Keep this page open while it syncs</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const PRANK_DELAY_MS = 60000; // ⏱ Time (ms) after the final screen before the prank reveal
+
+/* ---------- helpers ---------- */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const buzz = (p) => { try { navigator.vibrate?.(p); } catch (_) {} };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rint = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
+
+if (new URLSearchParams(location.search).get('menu') === '1') {
+  const a = document.createElement('a');
+  a.href = 'index.html'; a.className = 'back-link'; a.textContent = '←';
+  a.setAttribute('aria-label', 'Back to menu');
+  document.body.appendChild(a);
+}
+
+function fmt(n) {
+  n = Math.max(0, Math.round(n));
+  if (n < 1000) return String(n);
+  if (n < 1e6) { const v = n / 1000; return (v >= 100 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, '')) + 'K'; }
+  const v = n / 1e6; return (v >= 100 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, '')) + 'M';
+}
+function countUp(el, to, dur = 900) {
+  const from = el._v ?? 0; el._v = to;
+  const t0 = performance.now();
+  cancelAnimationFrame(el._raf);
+  (function f(t) {
+    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(from + (to - from) * e);
+    if (p < 1) el._raf = requestAnimationFrame(f);
+  })(t0);
+}
+
+/* ---------- confetti / emoji / charge-particle FX ---------- */
+const FX = (() => {
+  const cv = document.createElement('canvas');
+  cv.className = 'fx-canvas';
+  document.body.appendChild(cv);
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, parts = [], raf = 0, last = 0, rainUntil = 0, rainOpts = null;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = (a) => a[(Math.random() * a.length) | 0];
+  function resize() {
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * d; cv.height = H * d;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+  }
+  addEventListener('resize', resize); resize();
+  function make(x, y, o) {
+    const ang = rnd(0, Math.PI * 2), sp = rnd(o.speedMin ?? 4, o.speedMax ?? 11);
+    return {
+      x, y,
+      vx: o.vx ?? Math.cos(ang) * sp,
+      vy: o.vy ?? Math.sin(ang) * sp - (o.lift ?? 4),
+      g: o.gravity ?? 0.28, rot: rnd(0, 6.28), vr: rnd(-0.25, 0.25),
+      w: rnd(6, 11), h: rnd(8, 16), color: pick(o.colors),
+      emoji: o.emojis && Math.random() < (o.emojiRate ?? 0.25) ? pick(o.emojis) : null,
+      size: rnd(22, 34), life: 0, max: rnd(o.lifeMin ?? 90, o.lifeMax ?? 160), wob: rnd(0, 6.28)
+    };
+  }
+  function start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }
+  function burst(x, y, n, o = {}) { for (let i = 0; i < n; i++) parts.push(make(x, y, o)); start(); }
+  function rain(ms, o = {}) { rainUntil = performance.now() + ms; rainOpts = o; start(); }
+  function mount(parent, z = 1) { parent.prepend(cv); cv.style.zIndex = z; }
+  function charge(cx, cy, n, colors) {
+    for (let i = 0; i < n; i++) {
+      const a = rnd(0, Math.PI * 2), r = rnd(50, 95);
+      parts.push({ charge: true, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, cx, cy, life: 0, max: 26, size: rnd(2, 4), color: pick(colors) });
+    }
+    start();
+  }
+  function loop(t) {
+    const k = Math.min(3, (t - last) / 16.67); last = t;
+    if (t < rainUntil) for (let i = 0; i < (rainOpts.rate ?? 2); i++) parts.push(make(rnd(0, W), -30, { ...rainOpts, vx: rnd(-1.5, 1.5), vy: rnd(2, 5), lifeMin: 500, lifeMax: 700 }));
+    ctx.clearRect(0, 0, W, H);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.life += k;
+      if (p.life > p.max) { parts.splice(i, 1); continue; }
+      if (p.charge) {
+        p.x += (p.cx - p.x) * 0.14 * k;
+        p.y += (p.cy - p.y) * 0.14 * k;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (p.max - p.life) / 10);
+        ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 10;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        continue;
+      }
+      p.vx *= Math.pow(0.985, k);
+      p.vy = p.vy * Math.pow(0.985, k) + p.g * k;
+      p.x += p.vx * k + Math.sin(p.life * 0.1 + p.wob) * 0.6 * k;
+      p.y += p.vy * k; p.rot += p.vr * k;
+      if (p.y > H + 60) { parts.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, (p.max - p.life) / 30));
+      ctx.translate(p.x, p.y);
+      if (p.emoji) {
+        ctx.rotate(p.rot * 0.3);
+        ctx.font = `${p.size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(p.emoji, 0, 0);
+      } else {
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.life * 0.15 + p.wob)) + 1);
+      }
+      ctx.restore();
+    }
+    if (parts.length || t < rainUntil) raf = requestAnimationFrame(loop);
+    else { raf = 0; ctx.clearRect(0, 0, W, H); }
+  }
+  return { burst, rain, charge, mount };
+})();
+const COLORS = ['#FFE14D', '#FE2C55', '#7A5CFF', '#25F4EE', '#ffffff'];
+const LAUGHS = ['😂', '🤣', '🤡'];
+
+function goPanel(id) { $$('.panel').forEach((p) => p.classList.toggle('active', p.id === id)); }
+
+/* ---------- profile stats ---------- */
+const stats = { following: rint(90, 260), followers: rint(800, 2600), likes: rint(4000, 9800) };
+function setStat(k, v, dur = 900) {
+  stats[k] = v;
+  const box = $(`.tt-stat[data-k="${k}"]`);
+  countUp(box.querySelector('b'), v, dur);
+  if (dur > 50) { box.classList.add('tick'); clearTimeout(box._t); box._t = setTimeout(() => box.classList.remove('tick'), 600); }
+}
+Object.keys(stats).forEach((k) => setStat(k, stats[k], 10));
+
+/* ---------- Step 1: username → Creator Pass ---------- */
+let handle = '';
+const cleanHandle = (v) => v.trim().replace(/^@+/, '').replace(/[^\p{L}\p{N}._]/gu, '').slice(0, 24);
+function initials(h) {
+  const parts = h.split(/[._]+/).filter(Boolean);
+  return (parts.length > 1 ? parts[0][0] + parts[1][0] : h.slice(0, 2)).toUpperCase();
+}
+const displayName = (h) => h.split(/[._]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') || h;
+
+$('#userForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const h = cleanHandle($('#handleInput').value);
+  const wrap = $('.input-wrap');
+  if (!h) { wrap.classList.remove('err'); void wrap.offsetWidth; wrap.classList.add('err'); buzz(60); return; }
+  handle = h;
+  $$('.js-handle').forEach((el) => (el.textContent = '@' + h));
+  $$('.js-name').forEach((el) => (el.textContent = displayName(h)));
+  $$('.js-initials').forEach((el) => (el.textContent = initials(h)));
+  $('#handleInput').blur();
+  buzz([10, 30, 15]);
+  $('#passScene').hidden = false;
+  goPanel('p-caps');
+});
+
+/* ---------- Step 2: capsules + hold-to-crack ---------- */
+const PACK_NAMES = { bronze: 'Bronze Pack', gold: 'Gold Vault', diamond: 'Diamond Surge' };
+let selected = null, unlocked = false;
+let holding = false, prog = 0, lastT = 0, holdRaf = 0, lastJitter = 0, lastBuzz = 0, lastCharge = 0;
+const holdBtn = $('#holdBtn'), ring = $('#holdRing');
+const RING_C = 2 * Math.PI * 60;
+
+$$('.cap').forEach((cap) => cap.addEventListener('click', () => {
+  if (unlocked || holding) return;
+  $$('.cap').forEach((c) => c.classList.toggle('sel', c === cap));
+  $('#caps').classList.add('has-sel');
+  selected = cap;
+  holdBtn.disabled = false;
+  $('#holdHint').textContent = `Press & hold for 2s to crack ${PACK_NAMES[cap.dataset.pack]}`;
+  buzz(10);
+}));
+
+function startHold(e) {
+  if (!selected || unlocked) return;
+  e.preventDefault();
+  try { holdBtn.setPointerCapture(e.pointerId); } catch (_) {}
+  holding = true;
+  holdBtn.classList.add('charging');
+  if (!holdRaf) { lastT = performance.now(); holdRaf = requestAnimationFrame(holdLoop); }
+}
+function endHold() { holding = false; holdBtn.classList.remove('charging'); }
+holdBtn.addEventListener('pointerdown', startHold);
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => holdBtn.addEventListener(t, endHold));
+holdBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+holdBtn.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) startHold(e); });
+holdBtn.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') endHold(); });
+
+function holdLoop(t) {
+  const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  prog = clamp(prog + (holding ? dt / 2 : -dt * 1.6), 0, 1);   // 2 seconds to fill
+  ring.style.strokeDashoffset = RING_C * (1 - prog);
+  const orb = selected.querySelector('.orb');
+  const interval = 90 - 78 * prog;                              // shake gets faster…
+  if (t - lastJitter > interval) {
+    lastJitter = t;
+    const a = prog * prog;                                       // …and stronger
+    orb.style.transform = prog > 0.01
+      ? `translate(${(Math.random() - 0.5) * 14 * a}px, ${(Math.random() - 0.5) * 8 * a}px) rotate(${(Math.random() - 0.5) * 22 * a}deg) scale(${1 + prog * 0.12})`
+      : '';
+    orb.style.filter = `brightness(${1 + prog * 0.45}) drop-shadow(0 0 ${prog * 18}px var(--glow))`;
+  }
+  if (holding && t - lastCharge > 70 - 50 * prog) {
+    lastCharge = t;
+    const r = orb.getBoundingClientRect();
+    FX.charge(r.left + r.width / 2, r.top + r.height / 2, 1 + Math.round(prog * 3), COLORS);
+  }
+  if (holding && t - lastBuzz > 260 - 200 * prog) { lastBuzz = t; buzz(8 + Math.round(prog * 14)); }
+  if (prog >= 1) { holdRaf = 0; crack(); return; }
+  if (prog <= 0 && !holding) { orb.style.transform = ''; orb.style.filter = ''; holdRaf = 0; return; }
+  holdRaf = requestAnimationFrame(holdLoop);
+}
+
+function crack() {
+  unlocked = true; holding = false;
+  holdBtn.disabled = true;
+  holdBtn.classList.remove('charging');
+  const orb = selected.querySelector('.orb');
+  const r = orb.getBoundingClientRect();
+  orb.style.transform = ''; orb.style.filter = '';
+  orb.classList.add('open');
+  FX.burst(r.left + r.width / 2, r.top + r.height / 2, 80, { colors: COLORS, speedMin: 5, speedMax: 14, emojis: ['✨', '⭐', '💎'], emojiRate: 0.12 });
+  buzz([40, 30, 90]);
+  const pack = PACK_NAMES[selected.dataset.pack];
+  $('#holdHint').textContent = 'Capsule cracked!';
+  $('#revealPack').textContent = `${pack} bonuses`;
+  $('#tier').textContent = `${pack} · Pending Sync`;
+  setTimeout(() => {
+    goPanel('p-reveal');
+    setTimeout(() => { $('#checkSlot').classList.add('on'); buzz(20); }, 500); // blue check "unlocks"
+  }, 650);
+}
+
+/* ---------- Step 3 → 4: apply + syncing ---------- */
+let ambientTimer = 0, boostTimer = 0;
+$('#applyBtn').addEventListener('click', () => {
+  buzz(15);
+  goPanel('p-sync');
+  $('#statusBtn').textContent = 'Syncing…';
+  ambientTimer = setInterval(spawnAmbient, 650);
+  // numbers visibly "boosting" while it syncs
+  boostTimer = setInterval(() => {
+    setStat('followers', stats.followers + rint(60, 420), 800);
+    setStat('likes', stats.likes + rint(200, 1400), 800);
+  }, 1400);
+  setTimeout(triggerPrank, PRANK_DELAY_MS); // silent — no countdown shown
+});
+
+function spawnAmbient() {
+  const s = document.createElement('span');
+  s.textContent = ['💖', '⭐', '✨', '💗', '🌟', '💜'][(Math.random() * 6) | 0];
+  s.style.left = Math.random() * 92 + '%';
+  s.style.fontSize = 14 + Math.random() * 14 + 'px';
+  s.style.animationDuration = 5 + Math.random() * 3 + 's';
+  s.style.setProperty('--dx', (Math.random() - 0.5) * 80 + 'px');
+  s.style.setProperty('--r', (Math.random() - 0.5) * 60 + 'deg');
+  s.addEventListener('animationend', () => s.remove());
+  $('#ambient').appendChild(s);
+}
+
+/* ---------- Prank reveal: 3D flip of the profile card ---------- */
+function triggerPrank() {
+  clearInterval(ambientTimer); clearInterval(boostTimer);
+  FX.mount($('#app'), 1);   // confetti renders behind the card, never over the headline
+  const active = $('.panel.active');
+  if (active) active.classList.add('leaving');
+  $('#top').style.opacity = '0';
+  setTimeout(() => {
+    $$('.panel').forEach((p) => p.classList.remove('active', 'leaving'));
+    $('#top').hidden = true;
+    $('#col').classList.add('prank-mode');
+    $('#col').scrollTop = 0;
+    $('#passScene').classList.add('big');
+    buzz(30);
+  }, 360);
+  setTimeout(() => {
+    $('#pass').classList.add('flipped');
+    buzz([80, 60, 80, 60, 220]);
+  }, 1100);
+  setTimeout(() => {
+    document.body.classList.add('shake');
+    setTimeout(() => document.body.classList.remove('shake'), 1600);
+    FX.burst(innerWidth / 2, innerHeight * 0.45, 120, { colors: COLORS, emojis: LAUGHS, emojiRate: 0.18, speedMin: 6, speedMax: 16 });
+    FX.rain(4500, { colors: COLORS, emojis: LAUGHS, emojiRate: 0.12, rate: 2, gravity: 0.08 });
+  }, 1700);
+}
+
+$('#resetBtn').addEventListener('click', () => location.replace(location.pathname + location.search));
+</script>
+</body>
+</html>
